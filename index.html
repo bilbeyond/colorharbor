@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0D0D0D">
+<meta name="description" content="ColorHarbor — 一座安静的配色收藏库。发现、收藏、复制属于你的那组颜色。">
+<title>ColorHarbor — 配色收藏库</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   ColorHarbor — Dark Gallery
+   ============================================================ */
+:root{
+  --bg:#0D0D0D;
+  --card:rgba(26,26,26,.78);
+  --card-solid:#1A1A1A;
+  --accent:#64FFDA;
+  --text:#F5F5F5;
+  --muted:rgba(245,245,245,.46);
+  --faint:rgba(245,245,245,.28);
+  --line:rgba(255,255,255,.09);
+  --hair:rgba(255,255,255,.18);
+  --ease:cubic-bezier(.16,1,.3,1);
+  --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --topbar-h:76px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; min-height:100dvh; background:var(--bg); color:var(--text);
+  font-family:var(--font-sans); -webkit-font-smoothing:antialiased;
+  font-feature-settings:'cv11','ss01';
+  overflow-x:hidden;
+}
+body.locked{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+svg{display:block}
+::selection{background:rgba(100,255,218,.28);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+/* soft ambient light — gallery lighting, never a gradient wash */
+.ambient{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 620px at 12% -8%,rgba(100,255,218,.045),transparent 70%),
+    radial-gradient(760px 560px at 92% 4%,rgba(255,255,255,.022),transparent 72%);
+}
+.grain{
+  position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.16;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
+}
+.shell{position:relative;z-index:2;max-width:1500px;margin:0 auto;padding:0 clamp(20px,4vw,64px)}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(13,13,13,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  max-width:1500px;margin:0 auto;padding:0 clamp(20px,4vw,64px);
+  height:var(--topbar-h);display:flex;align-items:center;justify-content:space-between;gap:24px;
+}
+.brand{display:flex;align-items:center;gap:13px;text-decoration:none;color:var(--text)}
+.brand-mark{
+  width:30px;height:30px;border:1px solid rgba(100,255,218,.5);border-radius:7px;
+  display:grid;place-items:center;position:relative;flex:none;
+  box-shadow:inset 0 0 18px rgba(100,255,218,.09);
+}
+.brand-mark::after{content:"";width:7px;height:7px;background:var(--accent);border-radius:2px;box-shadow:0 0 12px rgba(100,255,218,.7)}
+.brand-name{font-size:17px;font-weight:600;letter-spacing:-.045em;line-height:1}
+.brand-name span{color:var(--accent)}
+.brand-sub{font-family:var(--font-mono);font-size:10px;color:var(--faint);letter-spacing:.02em;margin-top:5px}
+.top-right{display:flex;align-items:center;gap:18px}
+.count{font-family:var(--font-mono);font-size:11px;color:var(--faint);white-space:nowrap;letter-spacing:.02em}
+.count b{color:var(--text);font-weight:500}
+.fav-entry{
+  display:flex;align-items:center;gap:10px;padding:10px 15px;
+  border:1px solid var(--line);border-radius:9px;
+  font-size:12.5px;font-weight:500;letter-spacing:.01em;
+  transition:border-color .35s var(--ease),background .35s var(--ease),transform .35s var(--ease);
+}
+.fav-entry:hover{border-color:rgba(100,255,218,.45);background:rgba(100,255,218,.05);transform:translateY(-1px)}
+.fav-entry:active{transform:scale(.98)}
+.fav-entry svg{color:var(--accent)}
+.badge{
+  min-width:20px;height:20px;padding:0 5px;border-radius:6px;background:rgba(100,255,218,.13);
+  color:var(--accent);font-family:var(--font-mono);font-size:10.5px;
+  display:grid;place-items:center;transition:transform .4s var(--ease),background .3s;
+}
+.badge.pop{transform:scale(1.35);background:var(--accent);color:#0D0D0D}
+
+/* ---------- Hero / controls ---------- */
+.hero{padding:clamp(40px,6vw,76px) 0 30px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.16em;color:var(--accent);text-transform:uppercase}
+.eyebrow::before{content:"";width:22px;height:1px;background:rgba(100,255,218,.6)}
+h1{
+  margin:20px 0 0;font-size:clamp(38px,6.2vw,76px);line-height:1.02;
+  font-weight:600;letter-spacing:-.065em;
+}
+h1 em{font-style:normal;color:var(--faint)}
+.hero-desc{margin:20px 0 0;max-width:52ch;color:var(--muted);font-size:14.5px;line-height:1.75}
+.controls{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  margin-top:clamp(34px,5vw,54px);padding-bottom:18px;border-bottom:1px solid var(--line);
+}
+.filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.filter{
+  padding:9px 15px;border:1px solid transparent;border-radius:999px;
+  font-size:12.5px;color:var(--muted);letter-spacing:.01em;white-space:nowrap;
+  transition:color .3s var(--ease),background .3s var(--ease),border-color .3s var(--ease),transform .3s var(--ease);
+}
+.filter:hover{color:var(--text);background:rgba(255,255,255,.045)}
+.filter:active{transform:scale(.96)}
+.filter[aria-pressed="true"]{
+  color:var(--accent);border-color:rgba(100,255,218,.36);background:rgba(100,255,218,.075);
+  box-shadow:inset 0 0 18px rgba(100,255,218,.05);
+}
+.filter .fnum{font-family:var(--font-mono);font-size:10px;opacity:.55;margin-left:7px}
+.discover{
+  display:flex;align-items:center;gap:10px;padding:10px 17px;
+  border:1px solid rgba(100,255,218,.32);border-radius:9px;color:var(--accent);
+  font-size:12.5px;font-weight:500;white-space:nowrap;
+  transition:background .35s var(--ease),box-shadow .35s var(--ease),transform .35s var(--ease);
+}
+.discover:hover{background:rgba(100,255,218,.08);box-shadow:0 0 26px -6px rgba(100,255,218,.4);transform:translateY(-1px)}
+.discover:active{transform:scale(.97)}
+.discover.spin svg{animation:spin .65s var(--ease)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Masonry ---------- */
+.grid-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  padding:26px 0 22px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;
+}
+.grid-head .hint{letter-spacing:.01em;text-transform:none;font-size:11.5px}
+.masonry{columns:290px;column-gap:20px;padding-bottom:20px}
+.card{
+  position:relative;z-index:1;display:block;width:100%;margin:0 0 20px;
+  break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;
+  background:var(--card);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:12px;padding:9px;
+  cursor:pointer;text-align:left;
+  transition:transform .55s var(--ease),box-shadow .55s var(--ease),border-color .55s var(--ease);
+  animation:rise .7s var(--ease) both;animation-delay:calc(var(--i)*45ms);
+}
+@keyframes rise{from{opacity:0;translate:0 20px}to{opacity:1;translate:0 0}}
+.card:hover,.card:focus-visible{
+  z-index:20;transform:translateY(-7px) scale(1.028);
+  border-color:rgba(255,255,255,.2);
+  box-shadow:
+    0 0 0 1px rgba(100,255,218,.22),
+    0 26px 70px -22px var(--glow),
+    0 0 48px -14px rgba(100,255,218,.32),
+    0 18px 40px -20px rgba(0,0,0,.9);
+}
+.frame{position:relative;overflow:hidden;border-radius:7px;background:#111}
+.swatches{
+  height:var(--h);display:flex;flex-direction:column;gap:1px;
+  background:var(--hair);border:1px solid var(--hair);border-radius:6px;overflow:hidden;
+}
+.sw{flex:var(--f);transition:flex .6s var(--ease);position:relative}
+.card:hover .sw{filter:saturate(1.12)}
+.sw::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(115deg,rgba(255,255,255,.07),transparent 48%);opacity:0;transition:opacity .6s var(--ease);
+}
+.card:hover .sw::after{opacity:1}
+.fav{
+  position:absolute;right:11px;bottom:11px;width:34px;height:34px;border-radius:9px;
+  display:grid;place-items:center;
+  background:rgba(13,13,13,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.22);color:#fff;
+  transition:transform .4s var(--ease),background .35s,border-color .35s,color .35s,box-shadow .35s;
+  opacity:.82;
+}
+.card:hover .fav{opacity:1}
+.fav:hover{transform:scale(1.14);background:rgba(13,13,13,.85);border-color:rgba(100,255,218,.7)}
+.fav:active{transform:scale(.9)}
+.fav.on{color:var(--accent);border-color:rgba(100,255,218,.7);background:rgba(100,255,218,.14);box-shadow:0 0 20px -4px rgba(100,255,218,.65);opacity:1}
+.fav.beat{animation:beat .55s var(--ease)}
+@keyframes beat{0%{transform:scale(1)}45%{transform:scale(1.42)}100%{transform:scale(1)}}
+.meta{padding:14px 5px 5px}
+.meta-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.meta h3{margin:0;font-size:14px;font-weight:600;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat{font-family:var(--font-mono);font-size:9.5px;color:var(--faint);letter-spacing:.04em;white-space:nowrap}
+.desc{margin:7px 0 0;font-size:11.5px;color:var(--muted);line-height:1.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;align-items:center;gap:5px;margin-top:13px}
+.chip{width:14px;height:14px;border-radius:3px;border:1px solid rgba(255,255,255,.2);flex:none}
+.chip-hex{margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--faint);letter-spacing:.02em}
+.empty-grid{
+  padding:80px 20px;text-align:center;color:var(--muted);font-size:13.5px;
+  border:1px dashed var(--line);border-radius:12px;
+}
+footer{
+  border-top:1px solid var(--line);margin-top:60px;padding:30px 0 44px;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-family:var(--font-mono);font-size:10.5px;color:var(--faint);letter-spacing:.02em;
+}
+footer span:last-child{color:rgba(100,255,218,.5)}
+
+/* ---------- Scrim ---------- */
+.scrim{
+  position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  opacity:0;visibility:hidden;transition:opacity .5s var(--ease),visibility .5s;
+}
+.scrim.show{opacity:1;visibility:visible}
+
+/* ---------- Favorites drawer ---------- */
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:80;width:min(390px,100vw);
+  background:#121212;border-left:1px solid var(--line);
+  transform:translateX(101%);transition:transform .62s var(--ease);
+  display:flex;flex-direction:column;
+  box-shadow:-30px 0 90px rgba(0,0,0,.6);
+}
+.drawer.open{transform:translateX(0)}
+.drawer-head{padding:26px 24px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.drawer-head h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.045em}
+.drawer-head p{margin:7px 0 0;font-size:11.5px;color:var(--faint);font-family:var(--font-mono)}
+.icon-btn{
+  width:32px;height:32px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;
+  color:var(--muted);transition:color .3s,border-color .3s,transform .3s var(--ease),background .3s;flex:none;
+}
+.icon-btn:hover{color:var(--accent);border-color:rgba(100,255,218,.45);background:rgba(100,255,218,.06);transform:rotate(90deg)}
+.drawer-body{flex:1;overflow-y:auto;padding:18px 20px 30px}
+.drawer-body::-webkit-scrollbar,.detail::-webkit-scrollbar{width:6px}
+.drawer-body::-webkit-scrollbar-thumb,.detail::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:9px}
+.fav-item{
+  display:flex;align-items:center;gap:13px;width:100%;padding:11px;margin-bottom:9px;
+  border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018);text-align:left;
+  transition:border-color .35s var(--ease),background .35s var(--ease),transform .35s var(--ease);
+  animation:rise .5s var(--ease) both;
+}
+.fav-item:hover{border-color:rgba(100,255,218,.35);background:rgba(100,255,218,.045);transform:translateX(-3px)}
+.fav-strip{display:flex;width:52px;height:44px;border-radius:5px;overflow:hidden;border:1px solid var(--hair);flex:none}
+.fav-strip i{flex:1}
+.fav-info{flex:1;min-width:0}
+.fav-info strong{display:block;font-size:12.5px;font-weight:500;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-info small{display:block;margin-top:5px;font-family:var(--font-mono);font-size:9.5px;color:var(--faint)}
+.fav-remove{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--faint);flex:none;transition:color .3s,background .3s,transform .3s}
+.fav-remove:hover{color:#FF7A90;background:rgba(255,122,144,.1);transform:scale(1.1)}
+.drawer-empty{padding:70px 18px;text-align:center}
+.drawer-empty .ghost{
+  width:64px;height:64px;margin:0 auto 22px;border:1px solid rgba(100,255,218,.3);border-radius:14px;
+  display:grid;place-items:center;color:rgba(100,255,218,.6);box-shadow:0 0 40px -12px rgba(100,255,218,.5);
+}
+.drawer-empty h3{margin:0 0 10px;font-size:14px;font-weight:600}
+.drawer-empty p{margin:0;font-size:12px;color:var(--muted);line-height:1.8}
+.drawer-foot{padding:16px 24px;border-top:1px solid var(--line);font-family:var(--font-mono);font-size:10px;color:var(--faint)}
+
+/* ---------- Detail ---------- */
+.detail{
+  position:fixed;inset:0;z-index:100;overflow-y:auto;
+  background:var(--bg);
+  opacity:0;visibility:hidden;transform:scale(1.015);
+  transition:opacity .5s var(--ease),transform .6s var(--ease),visibility .5s;
+}
+.detail.open{opacity:1;visibility:visible;transform:scale(1)}
+.detail-in{max-width:1400px;margin:0 auto;padding:0 clamp(20px,4vw,64px) 80px}
+.detail-bar{
+  position:sticky;top:0;z-index:5;height:var(--topbar-h);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:rgba(13,13,13,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);
+}
+.back{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);transition:color .3s,transform .3s var(--ease)}
+.back:hover{color:var(--accent);transform:translateX(-3px)}
+.bar-center{font-family:var(--font-mono);font-size:10.5px;color:var(--faint);letter-spacing:.06em;text-align:center}
+.bar-center b{color:var(--text);font-weight:500}
+.detail-head{padding:clamp(30px,4.5vw,56px) 0 30px}
+.detail-head .eyebrow{margin-bottom:16px}
+.detail-head h2{margin:0;font-size:clamp(32px,5.2vw,62px);font-weight:600;letter-spacing:-.06em;line-height:1.05}
+.detail-head p{margin:16px 0 0;color:var(--muted);font-size:14px;line-height:1.7;max-width:56ch}
+.detail-body{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(26px,4vw,56px);align-items:start}
+.section-label{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;
+  margin:0 0 14px;
+}
+.section-label span:last-child{letter-spacing:.02em;text-transform:none}
+/* hero color */
+.hero-color{
+  position:relative;height:clamp(220px,29vw,340px);border-radius:12px;overflow:hidden;
+  border:1px solid var(--hair);display:flex;flex-direction:column;justify-content:space-between;
+  padding:22px;transition:background .6s var(--ease),box-shadow .6s var(--ease);
+}
+.hero-color .hc-top{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.68;color:var(--hc-ink)}
+.hero-color .hc-hex{
+  font-family:var(--font-mono);font-size:clamp(34px,5.4vw,62px);font-weight:500;
+  letter-spacing:-.045em;line-height:1;color:var(--hc-ink);
+}
+.hero-color .hc-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hero-copy{
+  display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hc-line);background:var(--hc-surface);color:var(--hc-ink);
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.02em;
+  transition:background .3s,border-color .3s,transform .3s var(--ease);
+}
+.hero-copy:hover{background:var(--hc-hover);transform:translateY(-2px)}
+.hero-copy:active{transform:scale(.97)}
+.detail-fav{
+  display:flex;align-items:center;gap:9px;margin-top:16px;padding:11px 15px;width:100%;
+  border:1px solid var(--line);border-radius:9px;font-size:12.5px;color:var(--muted);
+  transition:color .3s,border-color .3s,background .3s,transform .3s var(--ease);
+}
+.detail-fav:hover{border-color:rgba(100,255,218,.4);color:var(--text);transform:translateY(-1px)}
+.detail-fav.on{color:var(--accent);border-color:rgba(100,255,218,.4);background:rgba(100,255,218,.06)}
+/* palette list */
+.palette-list{margin-top:30px}
+.sw-row{
+  display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;
+  border-bottom:1px solid var(--line);border-radius:6px;text-align:left;
+  transition:background .3s var(--ease),transform .35s var(--ease),border-color .3s;
+}
+.sw-row:first-child{border-top:1px solid var(--line)}
+.sw-row:hover{background:rgba(255,255,255,.035);transform:translateX(4px)}
+.sw-row.active{background:rgba(100,255,218,.06);border-color:rgba(100,255,218,.25)}
+.sw-sq{width:34px;height:34px;border-radius:6px;border:1px solid rgba(255,255,255,.22);flex:none;transition:transform .35s var(--ease)}
+.sw-row:hover .sw-sq{transform:scale(1.08)}
+.sw-hex{font-family:var(--font-mono);font-size:13px;letter-spacing:.02em;flex:1}
+.sw-role{font-family:var(--font-mono);font-size:9.5px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+.sw-cp{color:var(--faint);transition:color .3s,transform .3s}
+.sw-row:hover .sw-cp{color:var(--accent);transform:scale(1.12)}
+/* UI preview */
+.preview-stage{
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  background:var(--pv-bg);color:var(--pv-text);
+  transition:background .6s var(--ease),color .6s var(--ease);
+  box-shadow:0 30px 70px -40px rgba(0,0,0,.9);
+}
+.pv-top{padding:16px 20px;border-bottom:1px solid var(--pv-line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pv-top small{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+.pv-dots{display:flex;gap:5px}
+.pv-dots i{width:7px;height:7px;border-radius:50%;background:var(--pv-muted);opacity:.45}
+.pv-content{padding:clamp(20px,3vw,30px)}
+.pv-card{
+  background:var(--pv-surface);border:1px solid var(--pv-line);border-radius:11px;
+  padding:20px;box-shadow:0 14px 34px -22px rgba(0,0,0,.65);
+}
+.pv-tag{
+  display:inline-block;padding:4px 9px;border-radius:5px;font-family:var(--font-mono);font-size:9px;
+  letter-spacing:.08em;text-transform:uppercase;background:var(--pv-accent);color:var(--pv-onaccent);
+}
+.pv-card h4{margin:14px 0 7px;font-size:17px;font-weight:600;letter-spacing:-.035em}
+.pv-card p{margin:0;font-size:12px;line-height:1.7;opacity:.72}
+.pv-btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.pv-btn{
+  padding:10px 16px;border-radius:8px;font-size:11.5px;font-weight:600;
+  background:var(--pv-accent);color:var(--pv-onaccent);
+  transition:transform .35s var(--ease),box-shadow .35s var(--ease),opacity .3s;
+}
+.pv-btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px -8px var(--pv-accent)}
+.pv-btn:active{transform:scale(.97)}
+.pv-btn.ghost{background:transparent;color:var(--pv-text);border:1px solid var(--pv-line);box-shadow:none}
+.pv-btn.ghost:hover{border-color:var(--pv-accent);color:var(--pv-accent)}
+.pv-field{margin-top:22px}
+.pv-field label{display:block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin-bottom:8px}
+.pv-input{
+  width:100%;padding:11px 13px;border-radius:8px;font-size:12px;
+  background:var(--pv-surface);border:1px solid var(--pv-line);color:var(--pv-text);
+  transition:border-color .3s,box-shadow .3s;
+}
+.pv-input::placeholder{color:var(--pv-muted);opacity:.75}
+.pv-input:focus{outline:none;border-color:var(--pv-accent);box-shadow:0 0 0 3px var(--pv-ring)}
+.pv-divider{height:1px;background:var(--pv-line);margin:24px 0}
+.pv-rating{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pv-stars{display:flex;gap:4px}
+.pv-star{color:var(--pv-muted);opacity:.42;transition:transform .3s var(--ease),color .3s,opacity .3s}
+.pv-star:hover{transform:scale(1.25) rotate(-8deg)}
+.pv-star.on{color:var(--pv-accent);opacity:1}
+.pv-score{font-family:var(--font-mono);font-size:11px;opacity:.72}
+.pv-score b{font-size:15px;opacity:1}
+.preview-note{margin:14px 0 0;font-family:var(--font-mono);font-size:10px;color:var(--faint);line-height:1.7}
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:32px;z-index:200;transform:translate(-50%,20px);
+  display:flex;align-items:center;gap:11px;padding:12px 18px;
+  background:rgba(26,26,26,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(100,255,218,.4);border-radius:10px;
+  box-shadow:0 16px 46px -16px rgba(0,0,0,.9),0 0 34px -12px rgba(100,255,218,.5);
+  font-size:12.5px;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .4s var(--ease),transform .45s var(--ease),visibility .4s;
+}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.toast svg{color:var(--accent);flex:none}
+.toast .mono{font-family:var(--font-mono);color:var(--accent);font-size:11.5px}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1000px){
+  .detail-body{grid-template-columns:1fr;gap:38px}
+  .hero-color{height:clamp(200px,40vw,300px)}
+}
+@media (max-width:680px){
+  :root{--topbar-h:66px}
+  .brand-sub,.count{display:none}
+  .hero{padding-top:34px}
+  .controls{align-items:flex-start;flex-direction:column;gap:16px}
+  .discover{align-self:flex-start}
+  .masonry{columns:1;column-gap:0}
+  .grid-head .hint{display:none}
+  .bar-center{display:none}
+  .detail-in{padding-bottom:50px}
+  footer{flex-direction:column;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#" id="brandHome" aria-label="ColorHarbor 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>
+        <span class="brand-name">Color<span>Harbor</span></span>
+        <span class="brand-sub">A QUIET ARCHIVE OF COLOR</span>
+      </span>
+    </a>
+    <div class="top-right">
+      <span class="count" id="count"></span>
+      <button class="fav-entry" id="openFav" aria-label="打开收藏抽屉">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        Favorites
+        <span class="badge" id="badge">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <section class="hero">
+    <div class="eyebrow">Curated palettes · Est. 2026</div>
+    <h1>Colors worth<br><em>keeping.</em></h1>
+    <p class="hero-desc">把每一组色彩当作一幅画挂起来。慢慢浏览，收下打动你的那一组，需要时带走一个 HEX。</p>
+    <div class="controls">
+      <div class="filters" id="filters" role="group" aria-label="按分类过滤配色"></div>
+      <button class="discover" id="discover">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+        随机发现
+      </button>
+    </div>
+  </section>
+
+  <main>
+    <div class="grid-head">
+      <span id="gridTitle">THE COLLECTION</span>
+      <span class="hint">点击任意色块进入详情 · 点击色值即可复制</span>
+    </div>
+    <div class="masonry" id="grid" aria-live="polite"></div>
+  </main>
+
+  <footer>
+    <span id="footMeta">COLORHARBOR</span>
+    <span>MADE FOR THE QUIET HOURS</span>
+  </footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="收藏夹" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <h2>Favorites</h2>
+      <p id="drawerSub">0 SAVED PALETTES</p>
+    </div>
+    <button class="icon-btn" id="closeFav" aria-label="关闭收藏抽屉">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">STORED LOCALLY IN YOUR BROWSER</div>
+</aside>
+
+<div class="detail" id="detail" role="dialog" aria-modal="true" aria-label="配色详情" aria-hidden="true">
+  <div class="detail-in">
+    <div class="detail-bar">
+      <button class="back" id="backBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        返回画廊
+      </button>
+      <div class="bar-center" id="barCenter"></div>
+      <button class="icon-btn" id="closeDetail" aria-label="关闭详情">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   1. Data — 26 hand-picked five-color palettes
+   ============================================================ */
+const CATS = [
+  {k:'all',      label:'全部'},
+  {k:'minimal',  label:'极简'},
+  {k:'gradient', label:'渐变'},
+  {k:'retro',    label:'复古'},
+  {k:'neon',     label:'霓虹'},
+  {k:'nature',   label:'自然'}
+];
+const CAT_LABEL = Object.fromEntries(CATS.map(c=>[c.k,c.label]));
+
+const PALETTES = [
+  // ── 极简 ──────────────────────────────────────────────
+  {n:'Paper & Ink', c:'minimal', d:'纸与墨之间，留白是最奢侈的颜色。', x:['#F5F5F1','#E8E6DF','#C9C5BA','#3A3A38','#141413']},
+  {n:'Concrete',    c:'minimal', d:'清晨的清水混凝土，冷得刚刚好。',   x:['#FAFAFA','#E4E4E2','#B7B7B4','#6E6E6A','#2B2B2A']},
+  {n:'Snowline',    c:'minimal', d:'雪线以上，只剩蓝灰与呼吸。',       x:['#FFFFFF','#F0F2F3','#D5DBDE','#9AA6AB','#4A565B']},
+  {n:'Linen',       c:'minimal', d:'亚麻、旧书与午后的斜光。',         x:['#F7F3EC','#E9DFD1','#CDBFA9','#8A7B66','#3B332B']},
+  {n:'Monochrome',  c:'minimal', d:'五级灰阶，一种秩序。',             x:['#F4F4F4','#D9D9D9','#A3A3A3','#5C5C5C','#1F1F1F']},
+  {n:'Bone China',  c:'minimal', d:'薄胎瓷的边缘，透着一点暖。',       x:['#FBF9F4','#EFEAE0','#D6CEC0','#9C9284','#4A453E']},
+  // ── 渐变 ──────────────────────────────────────────────
+  {n:'Solar Drift',  c:'gradient', d:'从蜂蜜到暮紫，一次完整的日落。',   x:['#FFE9A8','#FFC48C','#FF8F7A','#E86A92','#8C5A9E']},
+  {n:'Cobalt Dusk',  c:'gradient', d:'天空合上眼睛之前的最后五分钟。',   x:['#C7D8FF','#8FA8F5','#5D6FE0','#3A3E8C','#1B1B3A']},
+  {n:'Mint Haze',    c:'gradient', d:'薄雾里的薄荷，越往深处越浓。',     x:['#D9FFF1','#A6F0D3','#64DBB4','#2F9C86','#145A50']},
+  {n:'Ember Fade',   c:'gradient', d:'炭火从亮到暗，慢慢安静下来。',     x:['#FFE3C2','#FFB37B','#F2764B','#B63C36','#5E1B27']},
+  {n:'Violet Bloom', c:'gradient', d:'紫罗兰在暗房里逐层显影。',         x:['#F0D9FF','#C79BEF','#8F5BD6','#57328F','#241547']},
+  {n:'Tidal Glass',  c:'gradient', d:'浅滩到深海的一整段蓝。',           x:['#E4F7F4','#A8E0DC','#5FB9C4','#2A7A9B','#123C63']},
+  // ── 复古 ──────────────────────────────────────────────
+  {n:'Mustard Years',c:'retro',    d:'七十年代的厨房，芥末黄与胡桃木。', x:['#F2E3C6','#E3B23C','#C9703A','#7A4B3A','#33261E']},
+  {n:'Velvet Lounge',c:'retro',    d:'丝绒沙发、威士忌与一盏落地灯。',   x:['#F0D9C8','#D98E73','#A44A3F','#5D3038','#2B1D24']},
+  {n:'Polaroid',     c:'retro',    d:'褪色的宝丽来，边角微微泛黄。',     x:['#F6EBDC','#E8C39E','#C98B6B','#6E6155','#2E2A28']},
+  {n:'Mid Century',  c:'retro',    d:'柚木、苔绿与一面芥末色墙。',       x:['#F3E8D2','#D9A566','#8C9A79','#4A6157','#2B3A36']},
+  {n:'Formica',      c:'retro',    d:'老餐馆的防火板桌面，亮得坦率。',   x:['#F7EFE2','#E9C46A','#E76F51','#7A9E9F','#264653']},
+  // ── 霓虹 ──────────────────────────────────────────────
+  {n:'Cyber Harbor', c:'neon',     d:'本座的招牌色，潮湿路面上的倒影。', x:['#0D0D0D','#14232B','#64FFDA','#7B61FF','#FF5E97']},
+  {n:'Tokyo Rain',   c:'neon',     d:'雨夜的招牌，被水痕揉成两半。',     x:['#0B1021','#1B2A5B','#3D7BFF','#FF4D8D','#C7F9FF']},
+  {n:'Acid Pop',     c:'neon',     d:'霓虹绿撞上品红，声音很大。',       x:['#101010','#C6FF00','#00FFC2','#FF00A0','#6A00FF']},
+  {n:'Midnight Signal',c:'neon',   d:'凌晨两点的服务器机房，蓝与橙。',   x:['#080B14','#12203A','#1E90FF','#FF6B35','#F7F7FF']},
+  {n:'Vaporwave',    c:'neon',     d:'粉紫天空，网格地平线，一盘旧磁带。',x:['#2B0F4A','#6B21A8','#F026A6','#29D9C2','#FFE66D']},
+  // ── 自然 ──────────────────────────────────────────────
+  {n:'Moss & Stone', c:'nature',   d:'雨后的苔藓与河滩上的石。',         x:['#E8EDE3','#B7C4A8','#7C8F6B','#4A5A46','#232B23']},
+  {n:'Desert Dawn',  c:'nature',   d:'沙丘被第一束光切成两半。',         x:['#F6E3CE','#E9B98E','#C77E55','#8A4E3B','#402820']},
+  {n:'Deep Sea',     c:'nature',   d:'越往下，蓝越沉，光越贵。',         x:['#DCEEF0','#93C4C8','#4E8C93','#255761','#102F36']},
+  {n:'Forest Floor', c:'nature',   d:'落叶、菌盖与潮湿的腐殖土。',       x:['#EFE9DC','#C8B89A','#8B7A55','#4E5238','#23281D']},
+  {n:'Alpine',       c:'nature',   d:'高海拔的冷杉与远山的灰蓝。',       x:['#EDF2F5','#C3D3DC','#8AA6B5','#4E6B7A','#263A44']},
+  {n:'Terracotta',   c:'nature',   d:'陶土、砖墙与晒了一整天的院子。',   x:['#F3E2D3','#D9A183','#B2684F','#7A4034','#33201C']}
+];
+PALETTES.forEach((p,i)=>p.id=i);
+
+/* ============================================================
+   2. Icons
+   ============================================================ */
+const I = {
+  heart:(on)=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>`,
+  copy:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  check:`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
+  star:`<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 6.9-1z"/></svg>`,
+  x:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`
+};
+
+/* ============================================================
+   3. State + helpers
+   ============================================================ */
+const $ = s=>document.querySelector(s);
+const grid=$('#grid'), drawer=$('#drawer'), scrim=$('#scrim'), detail=$('#detail');
+const SEED=Math.floor(Math.random()*9999);
+let activeCat='all';
+let current=null, activeSwatch=0, rating=4, lastFocus=null;
+
+function rnd(n){let t=n+0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function hex2rgb(h){const v=h.replace('#','');return[parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)];}
+function lum(h){const [r,g,b]=hex2rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*r+.7152*g+.0722*b;}
+function sat(h){const [r,g,b]=hex2rgb(h).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;return d===0?0:d/(1-Math.abs(2*mx-d-1)||1);}
+function contrastText(h){return lum(h)>.42?'#101010':'#FFFFFF';}
+function rgba(h,a){const [r,g,b]=hex2rgb(h);return `rgba(${r},${g},${b},${a})`;}
+
+/* favorites persisted locally */
+const FKEY='colorharbor.favorites.v1';
+function loadFav(){try{const v=JSON.parse(localStorage.getItem(FKEY));return Array.isArray(v)?v.filter(i=>Number.isInteger(i)&&i>=0&&i<PALETTES.length):[];}catch(e){return[];}}
+let favorites=loadFav();
+function saveFav(){try{localStorage.setItem(FKEY,JSON.stringify(favorites));}catch(e){/* private mode: keep in memory */}}
+const isFav=id=>favorites.includes(id);
+
+/* toast */
+let toastTimer;
+function toast(msg,mono){
+  const el=$('#toast');
+  el.innerHTML=`${I.check}<span>${esc(msg)}${mono?` <span class="mono">${esc(mono)}</span>`:''}</span>`;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2100);
+}
+/* clipboard with fallback */
+async function copy(text){
+  try{
+    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true;}
+  }catch(e){/* permission denied — fall through */}
+  try{
+    const ta=document.createElement('textarea');ta.value=text;
+    ta.style.cssText='position:fixed;top:-9999px;opacity:0';
+    document.body.appendChild(ta);ta.select();
+    const ok=document.execCommand('copy');ta.remove();
+    return ok;
+  }catch(e){return false;}
+}
+async function copyHex(hex){
+  const ok=await copy(hex);
+  toast(ok?'已复制色值':'复制失败，请手动选择',ok?hex.toUpperCase():'');
+}
+
+/* ============================================================
+   4. Header, filters, masonry
+   ============================================================ */
+function renderFilters(){
+  $('#filters').innerHTML=CATS.map(c=>{
+    const n=c.k==='all'?PALETTES.length:PALETTES.filter(p=>p.c===c.k).length;
+    return `<button class="filter" data-cat="${c.k}" aria-pressed="${c.k===activeCat}">${c.label}<span class="fnum">${String(n).padStart(2,'0')}</span></button>`;
+  }).join('');
+  $('#filters').querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{
+    activeCat=b.dataset.cat;renderFilters();renderGrid();
+  }));
+}
+function cardHTML(p,idx){
+  const h=Math.round(166+rnd(SEED+p.id*37)*158);
+  let weights=[2.7,1.6,1.15,1.8,1.3];
+  const shift=Math.floor(rnd(SEED+p.id*13+3)*5);
+  weights=weights.slice(shift).concat(weights.slice(0,shift));
+  const sw=p.x.map((c,i)=>`<span class="sw" style="--f:${weights[i]};background:${c}"></span>`).join('');
+  const on=isFav(p.id);
+  return `<article class="card" data-id="${p.id}" tabindex="0" role="button" aria-label="查看 ${esc(p.n)} 配色详情" style="--i:${idx};--h:${h}px;--glow:${rgba(p.x[2],.55)}">
+    <div class="frame">
+      <div class="swatches">${sw}</div>
+      <button class="fav ${on?'on':''}" data-fav="${p.id}" aria-label="${on?'取消收藏':'收藏'} ${esc(p.n)}" aria-pressed="${on}">${I.heart(on)}</button>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><h3>${esc(p.n)}</h3><span class="cat">${CAT_LABEL[p.c]} / 05</span></div>
+      <p class="desc">${esc(p.d)}</p>
+      <div class="chips">${p.x.map(c=>`<i class="chip" style="background:${c}" title="${c}"></i>`).join('')}<span class="chip-hex">${p.x[2]}</span></div>
+    </div>
+  </article>`;
+}
+function renderGrid(){
+  const list=activeCat==='all'?PALETTES:PALETTES.filter(p=>p.c===activeCat);
+  $('#gridTitle').textContent=activeCat==='all'?'THE COLLECTION':`${CAT_LABEL[activeCat].toUpperCase()} / SELECTED`;
+  $('#count').innerHTML=`<b>${String(list.length).padStart(2,'0')}</b> / ${PALETTES.length} PALETTES`;
+  grid.innerHTML=list.length?list.map(cardHTML).join(''):`<div class="empty-grid">这个分类暂时是空的。</div>`;
+  grid.querySelectorAll('.card').forEach(card=>{
+    const id=+card.dataset.id;
+    card.addEventListener('click',e=>{
+      if(e.target.closest('[data-fav]'))return;
+      openDetail(id);
+    });
+    card.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(id);}
+    });
+    card.querySelector('[data-fav]').addEventListener('click',e=>{
+      e.stopPropagation();toggleFav(id,e.currentTarget);
+    });
+  });
+}
+function syncFavUI(animate){
+  document.querySelectorAll('[data-fav]').forEach(b=>{
+    const on=isFav(+b.dataset.fav);
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',String(on));
+    b.setAttribute('aria-label',`${on?'取消收藏':'收藏'} ${PALETTES[+b.dataset.fav].n}`);
+    b.innerHTML=I.heart(on);
+  });
+  const badge=$('#badge');
+  badge.textContent=favorites.length;
+  if(animate){badge.classList.add('pop');setTimeout(()=>badge.classList.remove('pop'),420);}
+  $('#drawerSub').textContent=`${String(favorites.length).padStart(2,'0')} SAVED PALETTES`;
+  const df=$('#detailFav');
+  if(df&&current){
+    const on=isFav(current.id);
+    df.classList.toggle('on',on);
+    df.innerHTML=`${I.heart(on)} ${on?'已收入 Favorites':'收进 Favorites'}`;
+    df.setAttribute('aria-pressed',String(on));
+  }
+}
+function toggleFav(id,btn){
+  const i=favorites.indexOf(id);
+  if(i>=0){favorites.splice(i,1);toast('已从收藏中移除');}
+  else{favorites.push(id);toast('已收进 Favorites');if(btn){btn.classList.add('beat');setTimeout(()=>btn.classList.remove('beat'),560);}}
+  saveFav();syncFavUI(true);renderDrawer();
+}
+
+/* ============================================================
+   5. Favorites drawer
+   ============================================================ */
+function renderDrawer(){
+  const body=$('#drawerBody');
+  if(!favorites.length){
+    body.innerHTML=`<div class="drawer-empty">
+      <div class="ghost"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></div>
+      <h3>画廊还空着</h3>
+      <p>点卡片右下角的爱心，<br>把打动你的那组颜色收进这里。</p>
+    </div>`;
+    return;
+  }
+  body.innerHTML=favorites.slice().reverse().map((id,i)=>{
+    const p=PALETTES[id];
+    return `<div class="fav-item" style="animation-delay:${i*45}ms">
+      <button class="fav-item-open" data-open="${id}" aria-label="查看 ${esc(p.n)}" style="display:flex;align-items:center;gap:13px;flex:1;min-width:0;text-align:left">
+        <span class="fav-strip">${p.x.map(c=>`<i style="background:${c}"></i>`).join('')}</span>
+        <span class="fav-info"><strong>${esc(p.n)}</strong><small>${CAT_LABEL[p.c]} · 5 COLORS</small></span>
+      </button>
+      <button class="fav-remove" data-remove="${id}" aria-label="移除 ${esc(p.n)}">${I.x}</button>
+    </div>`;
+  }).join('');
+  body.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{closeDrawer();openDetail(+b.dataset.open);}));
+  body.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>toggleFav(+b.dataset.remove)));
+}
+function openDrawer(){
+  lastFocus=document.activeElement;
+  renderDrawer();
+  drawer.classList.add('open');scrim.classList.add('show');
+  drawer.setAttribute('aria-hidden','false');
+  document.body.classList.add('locked');
+  setTimeout(()=>$('#closeFav').focus(),80);
+}
+function closeDrawer(){
+  drawer.classList.remove('open');scrim.classList.remove('show');
+  drawer.setAttribute('aria-hidden','true');
+  if(!detail.classList.contains('open'))document.body.classList.remove('locked');
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+
+/* ============================================================
+   6. Palette → UI roles (adaptive light/dark preview)
+   ============================================================ */
+function heroVars(c){
+  const dark=contrastText(c)==='#101010';
+  return [
+    `--hc-ink:${contrastText(c)}`,
+    `--hc-line:${dark?'rgba(16,16,16,.42)':'rgba(255,255,255,.6)'}`,
+    `--hc-surface:${dark?'rgba(16,16,16,.07)':'rgba(255,255,255,.14)'}`,
+    `--hc-hover:${dark?'rgba(16,16,16,.16)':'rgba(255,255,255,.26)'}`
+  ].join(';');
+}
+function roles(p){
+  const sorted=p.x.slice().sort((a,b)=>lum(a)-lum(b));
+  const dark=sorted[0],light=sorted[4];
+  const avg=p.x.reduce((s,c)=>s+lum(c),0)/5;
+  const isDark=avg<.34;
+  // accent = most saturated color with usable luminance
+  const candidates=p.x.filter(c=>lum(c)>.12&&lum(c)<.88);
+  const pool=candidates.length?candidates:p.x.slice(1,4);
+  const accent=pool.slice().sort((a,b)=>sat(b)-sat(a))[0]||p.x[2];
+  const bg=isDark?dark:light;
+  const text=isDark?light:dark;
+  const surface=isDark?rgba(light,.055):rgba(dark,.035);
+  const line=isDark?rgba(light,.13):rgba(dark,.14);
+  const muted=isDark?rgba(light,.5):rgba(dark,.52);
+  return {
+    '--pv-bg':bg,'--pv-surface':surface,'--pv-text':text,'--pv-muted':muted,
+    '--pv-line':line,'--pv-accent':accent,'--pv-onaccent':contrastText(accent),
+    '--pv-ring':rgba(accent,.22)
+  };
+}
+const ROLE_NAMES=['01 / DEEP','02 / SHADE','03 / CORE','04 / TINT','05 / LIGHT'];
+
+/* ============================================================
+   7. Detail view
+   ============================================================ */
+function openDetail(id){
+  current=PALETTES[id];activeSwatch=2;rating=4;
+  if(!detail.classList.contains('open'))lastFocus=document.activeElement;
+  const p=current,r=roles(p),cssVars=Object.entries(r).map(([k,v])=>`${k}:${v}`).join(';');
+  const on=isFav(p.id);
+  $('#barCenter').innerHTML=`${esc(p.n).toUpperCase()} · <b>${String(id+1).padStart(2,'0')} / ${PALETTES.length}</b>`;
+  $('#detailContent').innerHTML=`
+    <div class="detail-head">
+      <div class="eyebrow">${CAT_LABEL[p.c]} · 5 colors · ${esc(p.n)}</div>
+      <h2>${esc(p.n)}</h2>
+      <p>${esc(p.d)}</p>
+    </div>
+    <div class="detail-body">
+      <section class="detail-left">
+        <div class="section-label"><span>Selected swatch</span><span>点击色值切换</span></div>
+        <div class="hero-color" id="heroColor" style="background:${p.x[2]};box-shadow:0 0 60px -24px ${rgba(p.x[2],.85)};${heroVars(p.x[2])}">
+          <div class="hc-top">COLORHARBOR / ${esc(p.n).toUpperCase()}</div>
+          <div class="hc-bottom">
+            <div class="hc-hex" id="heroHex">${p.x[2]}</div>
+            <button class="hero-copy" id="heroCopy">${I.copy}<span>COPY HEX</span></button>
+          </div>
+        </div>
+        <button class="detail-fav ${on?'on':''}" id="detailFav" aria-pressed="${on}">${I.heart(on)} ${on?'已收入 Favorites':'收进 Favorites'}</button>
+        <div class="palette-list">
+          <div class="section-label"><span>The palette</span><span>CLICK TO COPY</span></div>
+          <div id="swRows">${p.x.map((c,i)=>`
+            <button class="sw-row ${i===2?'active':''}" data-sw="${i}" aria-label="选择并复制 ${c}">
+              <span class="sw-sq" style="background:${c}"></span>
+              <span class="sw-hex">${c}</span>
+              <span class="sw-role">${ROLE_NAMES[i]}</span>
+              <span class="sw-cp">${I.copy}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+      </section>
+      <section class="detail-right">
+        <div class="section-label"><span>UI preview</span><span>LIVE · ${p.x[2]}</span></div>
+        <div class="preview-stage" id="pvStage" style="${cssVars}">
+          <div class="pv-top"><small>Harbor / Component Lab</small><div class="pv-dots"><i></i><i></i><i></i></div></div>
+          <div class="pv-content">
+            <div class="pv-card">
+              <span class="pv-tag">Featured</span>
+              <h4>A place for good colors</h4>
+              <p>把这组颜色放进真实界面里看看。按钮、卡片、输入框与评分，都由同一套色板驱动。</p>
+              <div class="pv-btns">
+                <button class="pv-btn">Get started</button>
+                <button class="pv-btn ghost">Learn more</button>
+              </div>
+            </div>
+            <div class="pv-field">
+              <label for="pvMail">Your email</label>
+              <input class="pv-input" id="pvMail" type="email" placeholder="name@studio.com" autocomplete="off">
+            </div>
+            <div class="pv-divider"></div>
+            <div class="pv-rating">
+              <div class="pv-stars" id="pvStars" role="group" aria-label="评分">
+                ${[1,2,3,4,5].map(i=>`<button class="pv-star ${i<=4?'on':''}" data-star="${i}" aria-label="给 ${i} 星">${I.star}</button>`).join('')}
+              </div>
+              <div class="pv-score"><b id="pvScore">4.0</b> / 5 · 128 reviews</div>
+            </div>
+          </div>
+        </div>
+        <p class="preview-note">预览会依据色板明度自动切换深 / 浅界面，强调色取自饱和度最高的一支。</p>
+      </section>
+    </div>`;
+  detail.classList.add('open');
+  detail.setAttribute('aria-hidden','false');
+  document.body.classList.add('locked');
+  detail.scrollTop=0;
+  bindDetail(p);
+  setTimeout(()=>$('#backBtn').focus(),80);
+}
+function bindDetail(p){
+  $('#heroCopy').addEventListener('click',()=>copyHex(p.x[activeSwatch]));
+  $('#detailFav').addEventListener('click',()=>toggleFav(p.id));
+  $('#swRows').querySelectorAll('[data-sw]').forEach(row=>row.addEventListener('click',()=>{
+    const i=+row.dataset.sw;activeSwatch=i;
+    $('#swRows').querySelectorAll('.sw-row').forEach(r=>r.classList.toggle('active',r===row));
+    const c=p.x[i],hero=$('#heroColor');
+    hero.style.background=c;
+    hero.style.boxShadow=`0 0 60px -24px ${rgba(c,.85)}`;
+    heroVars(c).split(';').forEach(v=>{const [k,val]=v.split(':');hero.style.setProperty(k,val);});
+    $('#heroHex').textContent=c.toUpperCase();
+    $('.detail-right .section-label span:last-child').textContent=`LIVE · ${c.toUpperCase()}`;
+    copyHex(c);
+  }));
+  $('#pvStars').querySelectorAll('[data-star]').forEach(b=>b.addEventListener('click',()=>{
+    rating=+b.dataset.star;
+    $('#pvStars').querySelectorAll('.pv-star').forEach(s=>s.classList.toggle('on',+s.dataset.star<=rating));
+    $('#pvScore').textContent=rating.toFixed(1);
+  }));
+  // pure CSS tactile feedback for preview buttons
+  $('#pvStage').querySelectorAll('.pv-btn').forEach(b=>b.addEventListener('click',()=>toast('UI 预览仅作展示')));
+}
+function closeDetail(){
+  detail.classList.remove('open');detail.setAttribute('aria-hidden','true');
+  scrim.classList.remove('show');
+  if(!drawer.classList.contains('open'))document.body.classList.remove('locked');
+  current=null;
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+
+/* ============================================================
+   8. Global wiring
+   ============================================================ */
+$('#openFav').addEventListener('click',()=>drawer.classList.contains('open')?closeDrawer():openDrawer());
+$('#closeFav').addEventListener('click',closeDrawer);
+$('#backBtn').addEventListener('click',closeDetail);
+$('#closeDetail').addEventListener('click',closeDetail);
+scrim.addEventListener('click',()=>{if(drawer.classList.contains('open'))closeDrawer();else if(detail.classList.contains('open'))closeDetail();});
+$('#brandHome').addEventListener('click',e=>{e.preventDefault();if(detail.classList.contains('open'))closeDetail();if(drawer.classList.contains('open'))closeDrawer();window.scrollTo({top:0,behavior:'smooth'});});
+$('#discover').addEventListener('click',e=>{
+  const btn=e.currentTarget;btn.classList.remove('spin');void btn.offsetWidth;btn.classList.add('spin');
+  let pool=PALETTES.filter(p=>!current||p.id!==current.id);
+  const p=pool[Math.floor(Math.random()*pool.length)];
+  if(drawer.classList.contains('open'))closeDrawer();
+  openDetail(p.id);
+  toast('随机发现',p.n);
+  setTimeout(()=>btn.classList.remove('spin'),700);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(detail.classList.contains('open'))closeDetail();
+    else if(drawer.classList.contains('open'))closeDrawer();
+  }
+});
+
+$('#footMeta').textContent=`COLORHARBOR · ${PALETTES.length} PALETTES · 5 SWATCHES EACH`;
+renderFilters();renderGrid();renderDrawer();syncFavUI();
+</script>
+</body>
+</html>
